@@ -465,16 +465,16 @@ action:
                       {% endif %}
                 - action: "{{ notify_service }}"
                   data:
-                    title: "3D Print Update | {{ states(printer_task_name_var) }}"
+                    title: "{{ states(printer_task_name_var) }}"
                     message: >
-                      Print Progress | {{ states(printer_progress_var) | int(0) }} %
+                      Druckfortschritt | {{ states(printer_progress_var) | int(0) }} %
                       {% if printer_remaining_time_var %}
                       {% set remain_state = states(printer_remaining_time_var) %}
                       {% if remain_state not in ['unknown', 'unavailable', ''] %}
                       {% set remain_mins = remain_state | int(0) %}
                       {% set h = remain_mins // 60 %}
                       {% set m = remain_mins % 60 %}
-                      ⏳ Remaining: {% if h > 0 %}{{ h }}h {% endif %}{{ m }}m
+                      ⏳ Verbleibend: {% if h > 0 %}{{ h }}h {% endif %}{{ m }}m
                       {% endif %}
                       {% endif %}
                     data:
@@ -486,6 +486,7 @@ action:
                       chronometer: true
                       sticky: true
                       persistent: true
+                      silent: true
                       tag: "{{ states(printer_task_name_var) }}"
                       notification_icon: mdi:progress-alert
                       icon_url: >-
@@ -502,10 +503,10 @@ action:
                           ]
                           + ([{
                                "action": "BAMBU_MUTE_" ~ printer_status_var, 
-                               "title": "🔇 Snooze", 
+                               "title": "🔇 Stummschalten", 
                                "behavior": "textInput",
-                               "textInputButtonTitle": "Mute",
-                               "textInputPlaceholder": "Mins..."
+                               "textInputButtonTitle": "Stumm",
+                               "textInputPlaceholder": "Minuten..."
                              }] if button_3_mode_var == 'Mute Progress' else [])
                           + ([{"action": "BAMBU_CUSTOM_" ~ printer_status_var, "title": button_3_custom_title_var}] if button_3_mode_var == 'Custom Action' else [])
                         }}
@@ -560,7 +561,7 @@ action:
                 - action: "{{ notify_service }}"
                   data:
                     title: >-
-                      3D Print {{ 'Complete' if trigger.id == 'Print Complete' else 'Failed' }} - {{ states(printer_task_name_var) }}
+                      {{ states(printer_task_name_var) }} - {{ 'Complete' if trigger.id == 'Print Complete' else 'Failed' }}
                     message: >
                       {% set total_weight = states(printer_weight_var) | float(0) %}
                       {% set progress = states(printer_progress_var) | float(100) if trigger.id == 'Print failed' else 100.0 %}
@@ -577,19 +578,19 @@ action:
                       {% endif %}
                       
                       {% if trigger.id == 'Print failed' %}
-                      ⚠️ Failed at {{ progress | round(0) }}%
+                      ⚠️ Fehlgeschlagen bei {{ progress | round(0) }}%
                       {% endif %}
-                      ⏱️ Duration: {{ ((states(printer_end_time_var) | as_timestamp(0) - states(printer_start_time_var) | as_timestamp(0)) / 60) | int(0) }} min
+                      ⏱️ Dauer: {{ ((states(printer_end_time_var) | as_timestamp(0) - states(printer_start_time_var) | as_timestamp(0)) / 60) | int(0) }} min
 
-                      📊 Usage
+                      📊 Verbrauch
                       Filament: {{ weight | round(1) }} g
-                      {% if enable_energy_tracking_var and start_kwh_helper_var != '' %}Energy: {{ usage | round(2) }} kWh{% endif %}
+                      {% if enable_energy_tracking_var and start_kwh_helper_var != '' %}Strom: {{ usage | round(2) }} kWh{% endif %}
                       
                       {% if fil_cost > 0 or (enable_energy_tracking_var and start_kwh_helper_var != '') %}
-                      💰 Cost Breakdown
+                      💰 Gesamtkosten
                       {% if fil_cost > 0 %}Filament: £{{ "%.2f" | format(fil_cost) }}{% endif %}
-                      {% if enable_energy_tracking_var and start_kwh_helper_var != '' %}Energy: £{{ "%.2f" | format(energy_cost) }}{% endif %}
-                      Total Cost: £{{ "%.2f" | format(fil_cost + energy_cost) }}
+                      {% if enable_energy_tracking_var and start_kwh_helper_var != '' %}Strom: £{{ "%.2f" | format(energy_cost) }}{% endif %}
+                      Gesamt: £{{ "%.2f" | format(fil_cost + energy_cost) }}
                       {% endif %}
                     data:
                       color: "{{ 'green' if trigger.id == 'Print Complete' else 'red' }}"
